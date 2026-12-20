@@ -1,0 +1,34 @@
+name: Web build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          unzip -q lugaru-web-port.zip -d /tmp/kit
+          git apply /tmp/kit/lugaru-web.patch
+          cp -r /tmp/kit/web .
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.6
+      - run: web/build_web.sh
+      - run: |
+          mkdir site
+          cp web-build/index.{html,js,wasm,data} site/
+          touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
